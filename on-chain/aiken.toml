@@ -1,9 +1,9 @@
 name = "bonko/on-chain"
-version = "0.0.0"
+version = "0.1.0"
 compiler = "v1.1.24"
 plutus = "v3"
 license = "Apache-2.0"
-description = "On-chain validators for bonko"
+description = "On-chain treasury validators for Bonko, forked from input-output-hk/contracts-library"
 
 [repository]
 user = "bonko"
@@ -13,6 +13,15 @@ platform = "github"
 [[dependencies]]
 name = "aiken-lang/stdlib"
 version = "v4.0.0"
+source = "github"
+
+# Bonko reuses the IOG ContractsLibrary validation predicates, types and
+# delegated-withdrawal framework. The reference validators under validators/
+# are forks of the library's reference contracts (v0.2.0), kept here so Bonko
+# owns the deployed script hashes and can compose its own payroll policy.
+[[dependencies]]
+name = "input-output-hk/contracts-library-aiken"
+version = "v0.2.0"
 source = "github"
 
 [config]
