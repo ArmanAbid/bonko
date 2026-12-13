@@ -1,127 +1,52 @@
-import { getBundledValidators, hasBundledBlueprint } from "./contract.js";
-import { createGiftCardContractFromEnv, loadEnv, topupOnDevnet } from "./node.js";
+/**
+ * Runnable status check for the off-chain component.
+ *
+ *   npm start                 # blueprint + environment readiness
+ *   npm start validate <addr> # decode an address against the configured network
+ *
+ * The HTTP backend is the main consumer of this library; this CLI exists so a
+ * developer can confirm the blueprint and chain connection without starting it.
+ */
 
-// Runnable entry point for `just dev` / `npm start` and the `create` / `redeem`
-// commands. It submits real transactions when the blueprint is bundled and the
-// required environment variables are present, and degrades to guidance
-// otherwise. The blueprint is bundled from ../blueprint/plutus.json before this
-// runs (the npm "pre" hooks call scripts/bundle-blueprint.mjs).
-//
-//   npm start                       # status: blueprint + env readiness
-//   npx tsx src/cli.ts create <name> <lovelace>
-//   npx tsx src/cli.ts redeem <createTxHash>
+import { keyHashOfAddress, loadBlueprint, loadEnv } from "./node.js";
+import { checkAddress, explorerTxUrl, networkIdOf } from "./validate.js";
 
 function printStatus(): void {
-  if (!hasBundledBlueprint()) {
-    console.log("No blueprint bundled.");
-    console.log(
-      "Build the on-chain component first:  just -f ../on-chain/Justfile build",
-    );
-    return;
-  }
-
-  const { giftCard, redeem } = getBundledValidators();
-  console.log("Bundled on-chain blueprint:");
-  console.log(`  gift_card (mint):  ${giftCard.length} hex chars`);
-  console.log(`  redeem    (spend): ${redeem.length} hex chars`);
-  console.log("");
-
-  const env = loadEnv();
-  if (env.ok) {
-    console.log("Environment ready.");
-    console.log("Run a transaction:");
-    console.log("  npx tsx src/cli.ts create <tokenName> <lovelace>");
-    console.log("  npx tsx src/cli.ts redeem <createTxHash>");
+  const blueprint = loadBlueprint();
+  if (blueprint.ok) {
+    console.log(`Blueprint: ${blueprint.path}`);
+    for (const [role, code] of Object.entries(blueprint.validators)) {
+      console.log(`  ${role.padEnd(24)} ${code.length} hex chars`);
+    }
   } else {
-    console.log("To submit transactions, set the following (see .env.example):");
-    for (const key of env.missing) console.log(`  - ${key}`);
+    console.log(`Blueprint: ${blueprint.error}`);
+    console.log("Searched:");
+    for (const path of blueprint.searched) console.log(`  ${path}`);
   }
-}
 
-function requireEnv() {
-  if (!hasBundledBlueprint()) {
-    throw new Error(
-      "No blueprint bundled. Build on-chain first: " +
-        "just -f ../on-chain/Justfile build",
-    );
-  }
+  console.log("");
   const env = loadEnv();
   if (!env.ok) {
-    throw new Error(
-      `Missing required configuration: ${env.missing.join(", ")}. ` +
-        "See .env.example.",
-    );
+    console.log("Environment is not ready:");
+    for (const item of env.missing) console.log(`  - ${item}`);
+    return;
   }
-  return env.env;
+  console.log(`Network:  ${env.env.network} (id ${env.env.networkId})`);
+  console.log(`Provider: ${env.env.provider.kind}`);
+  console.log(`Explorer: ${explorerTxUrl(env.env.network, "<tx-hash>")}`);
 }
 
-async function create(tokenName: string, lovelace: string): Promise<void> {
-  const env = requireEnv();
-  const { contract, wallet, provider } = await createGiftCardContractFromEnv({ env });
-
-  // On a local devnet, top the wallet up from the faucet so a fresh wallet has
-  // funds + collateral. Amount is in ADA. No-op (and not needed) on Blockfrost.
-  const address = await wallet.getChangeAddress();
-  const topped = await topupOnDevnet(provider, address, "10000"); // 10,000 ADA
-  if (topped) console.log(`Funded ${address.slice(0, 20)}… from the devnet faucet.`);
-
-  const built = await contract.createGiftCard(tokenName, { lovelace: BigInt(lovelace) });
-  await built.sign(); // the wallet signs
-  await built.submit();
-  const { txHash } = built;
-
-  console.log(`Gift card "${tokenName}" created.`);
-  console.log(`  tx: ${txHash}`);
-  console.log("Once it is confirmed on chain, redeem it with:");
-  console.log(`  npx tsx src/cli.ts redeem ${txHash}`);
+function printAddress(address: string): void {
+  const env = loadEnv();
+  const networkId = env.ok ? env.env.networkId : networkIdOf("preview");
+  const check = checkAddress(address, networkId);
+  console.log(JSON.stringify(check, null, 2));
+  if (check.ok) console.log(`Payment key hash: ${keyHashOfAddress(check.address)}`);
 }
 
-async function redeem(createTxHash: string): Promise<void> {
-  const env = requireEnv();
-  const { contract } = await createGiftCardContractFromEnv({ env });
-
-  const giftCardUtxo = await contract.getGiftCardUtxo(createTxHash);
-  if (giftCardUtxo === undefined) {
-    throw new Error(
-      `No gift-card UTxO (output with an inline datum) found in tx ${createTxHash}.`,
-    );
-  }
-
-  const built = await contract.redeemGiftCard(giftCardUtxo);
-  await built.sign();
-  await built.submit();
-  const { txHash } = built;
-
-  console.log("Gift card redeemed; assets released to your wallet.");
-  console.log(`  tx: ${txHash}`);
+const [command, ...args] = process.argv.slice(2);
+if (command === "validate" && args[0]) {
+  printAddress(args[0]);
+} else {
+  printStatus();
 }
-
-async function main(): Promise<void> {
-  const [command, ...args] = process.argv.slice(2);
-
-  switch (command) {
-    case undefined:
-    case "status":
-      printStatus();
-      break;
-    case "create":
-      if (args.length < 2) {
-        throw new Error("usage: create <tokenName> <lovelace>");
-      }
-      await create(args[0]!, args[1]!);
-      break;
-    case "redeem":
-      if (args.length < 1) {
-        throw new Error("usage: redeem <createTxHash>");
-      }
-      await redeem(args[0]!);
-      break;
-    default:
-      throw new Error(`Unknown command "${command}". Use: status | create | redeem`);
-  }
-}
-
-main().catch((err) => {
-  console.error(err instanceof Error ? err.message : err);
-  process.exit(1);
-});

@@ -1,79 +1,83 @@
+/**
+ * Bonko contract bindings: the CIP-57 blueprint is the contract.
+ *
+ * This module is framework-agnostic and browser-safe. It reads a blueprint
+ * (bundled at build time or supplied by the caller), finds the validators
+ * Bonko deploys, and derives parameterised scripts, policy ids and addresses.
+ *
+ * The on-chain validators are forks of IOG ContractsLibrary v0.2.0. The
+ * off-chain transaction *parts* still come from `@contracts-library/meshjs`;
+ * Bonko only substitutes the compiled code from its own blueprint, so the
+ * deployed script hashes are Bonko's.
+ */
+
 import {
   applyParamsToScript,
-  builtinByteString,
-  BuiltinByteString,
-  BuiltTx,
-  deserializeDatum,
-  Integer,
-  IFetcher,
-  ISubmitter,
-  List,
+  type Data,
+  type LanguageVersion,
   mConStr0,
-  mConStr1,
-  mint,
-  NetworkInput,
-  output,
-  outputReference,
+  type PlutusScript,
   resolveScriptHash,
-  spend,
-  stringToHex,
-  TxBuilder,
-  TxWallet,
-  UTxO,
+  serializePlutusScript,
+  serializeRewardAddress,
+  type TxInput,
 } from "@meshsdk/core";
+import {
+  credentialToData,
+  fullRecipientAllowListParamsToData,
+  type Credential,
+  type FullRecipientAllowListParams,
+  paramsToData as settingsParamsToData,
+  type SettingsParams,
+  walletParamsToData,
+  type WalletParams,
+} from "@contracts-library/meshjs";
 
-import { bundledBlueprint } from "./blueprint.generated.js";
+/** Plutus language version every Bonko validator compiles to. */
+export const LANGUAGE_VERSION: LanguageVersion = "V3";
 
-// Core, framework-agnostic bindings for the GiftCard contract. This module has
-// no Node-only dependencies (no `fs`), so it is safe to import in a browser
-// frontend as well as a backend. The on-chain blueprint is bundled in at build
-// time from ../blueprint/plutus.json (see scripts/bundle-blueprint.mjs), so the
-// contract always knows its validators — consumers never supply them.
+/** Asset name of the Settings NFT (hex of "settings"), as the library uses it. */
+export const SETTINGS_TOKEN_NAME = "73657474696e6773";
 
-/** Plutus language version the on-chain validators are compiled to. */
-export const LANGUAGE_VERSION = "V3" as const;
+/** Asset name of the treasury NFT (hex of "BONKO"), parameterised per deploy. */
+export const TREASURY_TOKEN_NAME = "424f4e4b4f";
 
-/**
- * Shape of the CIP-57 blueprint produced by the on-chain `aiken build`. Only
- * the fields this library reads are named; the index signatures tolerate the
- * many other fields a real plutus.json carries (preamble, redeemer, datum, …).
- */
+/** Shape of the fields this library reads from a CIP-57 blueprint. */
 export type Blueprint = {
   validators: { title: string; compiledCode: string; [key: string]: unknown }[];
   [key: string]: unknown;
 };
 
-/** The two compiled validators the GiftCard flow needs. */
-export type GiftCardValidators = {
-  /** Compiled code of the `gift_card` minting policy. */
-  giftCard: string;
-  /** Compiled code of the `redeem` spending validator. */
-  redeem: string;
+/** Every compiled validator Bonko may deploy, keyed by role. */
+export type BonkoValidators = {
+  /** Reference Settings validator (spend + mint share one program). */
+  settings: string;
+  /** Smart-wallet multivalidator (spend + mint share one program). */
+  smartWallet: string;
+  /** Bonko's composite payroll spender (withdraw-0). */
+  payrollPolicy: string;
+  /** Optional delegated fee cap. */
+  feeCap: string;
+  /** Optional delegated per-spend lovelace cap. */
+  lovelaceSpendingLimit: string;
+  /** Optional delegated full-recipient allow list. */
+  fullRecipientAllowList: string;
 };
 
-/** A reference to the seed UTxO that parameterises a gift card. */
-export type SeedUtxo = {
-  txHash: string;
-  outputIndex: number;
+const SUFFIXES: Record<keyof BonkoValidators, string> = {
+  settings: "settings.spend",
+  smartWallet: "smart_wallet.spend",
+  payrollPolicy: "payroll_policy.withdraw",
+  feeCap: "fee_cap.withdraw",
+  lovelaceSpendingLimit: "lovelace_spending_limit.withdraw",
+  fullRecipientAllowList: "full_recipient_allow_list.withdraw",
 };
 
 /**
- * The parameterised scripts and derived identifiers for a single gift card.
- * Useful on a frontend to display the policy id / script address without
- * building a transaction.
+ * Find a validator by its `<validator>.<purpose>` suffix. Aiken prefixes the
+ * title with the module path (e.g. `withdrawals/fee_cap.fee_cap.withdraw`), so
+ * suffix matching keeps this independent of the file layout.
  */
-export type GiftCardScripts = {
-  giftCardScript: string;
-  policyId: string;
-  redeemScript: string;
-  redeemAddress: string;
-  /** The full asset unit (policy id + hex token name) of the gift-card token. */
-  unit: string;
-};
-
-// Aiken prefixes validator titles with their module name, e.g.
-// "giftcard.gift_card.mint". We match on the "<validator>.<purpose>" suffix so
-// the lookup is independent of the module (file) name.
 export function findValidator(blueprint: Blueprint, suffix: string): string {
   const validator = blueprint.validators.find(
     (v) => v.title === suffix || v.title.endsWith(`.${suffix}`),
@@ -87,215 +91,173 @@ export function findValidator(blueprint: Blueprint, suffix: string): string {
   return validator.compiledCode;
 }
 
-/** Pull the gift_card (mint) and redeem (spend) validators out of a blueprint. */
-export function getGiftCardValidators(blueprint: Blueprint): GiftCardValidators {
+/** Pull every validator Bonko needs out of a blueprint. */
+export function getValidators(blueprint: Blueprint): BonkoValidators {
+  const entries = Object.entries(SUFFIXES) as [
+    keyof BonkoValidators,
+    string,
+  ][];
+  return Object.fromEntries(
+    entries.map(([role, suffix]) => [role, findValidator(blueprint, suffix)]),
+  ) as BonkoValidators;
+}
+
+/** Apply parameters to a compiled validator, in Mesh's encoding. */
+export function applyScript(
+  compiledCode: string,
+  params: Data[],
+): PlutusScript {
   return {
-    giftCard: findValidator(blueprint, "gift_card.mint"),
-    redeem: findValidator(blueprint, "redeem.spend"),
+    code: applyParamsToScript(compiledCode, params, "Mesh"),
+    version: LANGUAGE_VERSION,
   };
 }
 
-/** The blueprint inlined at build time, or null if none was bundled. */
-export { bundledBlueprint };
-
-/** Whether a blueprint was bundled into this build. */
-export function hasBundledBlueprint(): boolean {
-  return bundledBlueprint !== null;
+/** The ledger script hash (policy id / stake credential) of a script. */
+export function scriptHashOf(script: PlutusScript): string {
+  return resolveScriptHash(script.code, script.version);
 }
 
-/**
- * The GiftCard validators bundled at build time. Throws if none was bundled —
- * build the on-chain component and run the off-chain `just build`, or pass
- * `validators` to the contract explicitly.
- */
-export function getBundledValidators(): GiftCardValidators {
-  if (bundledBlueprint === null) {
-    throw new Error(
-      "No blueprint was bundled into this build. Build the on-chain component " +
-        "(its `just build` writes ../blueprint/plutus.json), then run the " +
-        "off-chain `just build`; or pass `validators` to GiftCardContract.",
-    );
-  }
-  return getGiftCardValidators(bundledBlueprint);
+/** A script address, with optional stake credential. */
+export function scriptAddressOf(
+  script: PlutusScript,
+  networkId: 0 | 1,
+): string {
+  return serializePlutusScript(script, undefined, networkId).address;
 }
 
-/**
- * Where the contract reads the chain and sends transactions. Every Mesh
- * provider (BlockfrostProvider, YaciProvider, ...) is both.
- */
-export type GiftCardProvider = IFetcher & ISubmitter;
+/** A script's reward address (its withdraw-0 account). */
+export function rewardAddressOf(script: PlutusScript, networkId: 0 | 1): string {
+  return serializeRewardAddress(scriptHashOf(script), true, networkId);
+}
 
-/**
- * The lovelace and assets to lock in a gift card, by unit (policy id + hex
- * asset name); amounts are bigint, e.g. `{ lovelace: 5_000_000n }`.
- */
-export type GiftValue = { lovelace?: bigint } & Record<string, bigint>;
+// --------------------------------------------------------------- Settings
 
-export type GiftCardContractInput = {
-  /**
-   * Reads chain state (UTxOs, protocol parameters, cost models) and submits.
-   * Give a MeshWallet the same provider object: its UTxO reads are cached for
-   * 10 s, and a submit through this provider clears that cache.
-   */
-  provider: GiftCardProvider;
-  /**
-   * The network transactions are built for: "preview", "preprod", "mainnet",
-   * or a devnet's `customNetwork(...)`. Every address is checked against it.
-   */
-  network: NetworkInput;
-  /**
-   * The wallet that pays, gets the change, and signs: a MeshWallet (backend)
-   * or a CIP-30 wallet API (frontend).
-   */
-  wallet: TxWallet;
+export type SettingsDeployment = {
+  script: PlutusScript;
+  /** Settings NFT policy id; also the `settingsPolicy` treasury parameter. */
+  policyId: string;
+  address: string;
+  nftUnit: string;
 };
 
-export class GiftCardContract {
-  private readonly provider: GiftCardProvider;
-  private readonly wallet: TxWallet;
-  private readonly builder: TxBuilder;
-  private readonly giftCardCompiledCode: string;
-  private readonly redeemCompiledCode: string;
-
-  constructor(input: GiftCardContractInput) {
-    this.provider = input.provider;
-    this.wallet = input.wallet;
-    // One builder builds every transaction. It reads protocol parameters and
-    // cost models from the provider, and works out the scripts' execution
-    // units with Mesh's local evaluator: no provider evaluation endpoint needed.
-    this.builder = new TxBuilder({ network: input.network, provider: input.provider });
-    const validators = getBundledValidators();
-    this.giftCardCompiledCode = validators.giftCard;
-    this.redeemCompiledCode = validators.redeem;
-  }
-
-  /** Apply the (token name, seed UTxO) parameters to the one-shot mint policy. */
-  private giftCardCbor(
-    tokenNameHex: string,
-    utxoTxHash: string,
-    utxoTxId: number,
-  ): string {
-    return applyParamsToScript(
-      this.giftCardCompiledCode,
-      [builtinByteString(tokenNameHex), outputReference(utxoTxHash, utxoTxId)],
-      "JSON",
-    );
-  }
-
-  /** Apply the (token name, policy id) parameters to the redeem spend script. */
-  private redeemCbor(tokenNameHex: string, policyId: string): string {
-    return applyParamsToScript(this.redeemCompiledCode, [tokenNameHex, policyId]);
-  }
-
-  /**
-   * Derive the parameterised scripts, policy id, and redeem address for a gift
-   * card seeded by `seedUtxo`. Pure: no wallet or network access, so it is safe
-   * to call from a frontend to preview an address.
-   */
-  getScripts(tokenName: string, seedUtxo: SeedUtxo): GiftCardScripts {
-    const tokenNameHex = stringToHex(tokenName);
-    const giftCardScript = this.giftCardCbor(
-      tokenNameHex,
-      seedUtxo.txHash,
-      seedUtxo.outputIndex,
-    );
-    const policyId = resolveScriptHash(giftCardScript, LANGUAGE_VERSION);
-    const redeemScript = this.redeemCbor(tokenNameHex, policyId);
-    return {
-      giftCardScript,
-      policyId,
-      redeemScript,
-      redeemAddress: this.builder.scriptAddress({
-        code: redeemScript,
-        version: LANGUAGE_VERSION,
-      }),
-      unit: policyId + tokenNameHex,
-    };
-  }
-
-  /**
-   * Build a transaction that mints a unique gift-card token and locks
-   * `giftValue` at the redeem script address. Returns the built, UNSIGNED
-   * transaction: `await built.sign()` then `await built.submit()` (the wallet
-   * signs), or hand `built.tx` to your own signer.
-   */
-  createGiftCard = async (
-    tokenName: string,
-    giftValue: GiftValue,
-  ): Promise<BuiltTx> => {
-    // The one-shot policy is parameterised by a UTxO the transaction spends,
-    // so the token can never be minted again: take one of the wallet's.
-    const { utxos } = await this.builder.readPayer(this.wallet);
-    const seed = utxos[0];
-    if (seed === undefined) throw new Error("No UTxOs found in wallet");
-    const tokenNameHex = stringToHex(tokenName);
-    const { giftCardScript, redeemAddress, unit } = this.getScripts(tokenName, seed);
-
-    return this.builder.build(
-      [
-        spend.pubKey({ utxo: seed, label: "seed" }),
-        mint.plutus({
-          script: { code: giftCardScript, version: LANGUAGE_VERSION },
-          redeemer: { data: mConStr0([]) },
-          assets: { [tokenNameHex]: 1n },
-        }),
-        output({
-          address: redeemAddress,
-          value: { ...giftValue, [unit]: 1n },
-          // The redeem side re-derives the scripts from this datum.
-          datum: {
-            type: "inline",
-            data: [seed.txHash, seed.outputIndex, tokenNameHex],
-          },
-          label: "giftCard",
-        }),
-      ],
-      { payer: this.wallet },
-    );
+/** Derive the Settings script and its identifiers from deployment params. */
+export function deriveSettings(
+  validators: BonkoValidators,
+  params: SettingsParams,
+  networkId: 0 | 1,
+): SettingsDeployment {
+  const script = applyScript(validators.settings, settingsParamsToData(params));
+  const policyId = scriptHashOf(script);
+  return {
+    script,
+    policyId,
+    address: scriptAddressOf(script, networkId),
+    nftUnit: policyId + params.settingsTokenName,
   };
+}
 
-  /**
-   * Build a transaction that burns a gift-card token and releases the locked
-   * assets to the wallet. `giftCardUtxo` is the UTxO sitting at the redeem
-   * script address (see `getGiftCardUtxo`). Returns the built, UNSIGNED
-   * transaction, as `createGiftCard` does.
-   */
-  redeemGiftCard = async (giftCardUtxo: UTxO): Promise<BuiltTx> => {
-    const inlineDatum = deserializeDatum<List>(
-      giftCardUtxo.output.plutusData!,
-    ).list;
-    const paramTxHash = (inlineDatum[0] as BuiltinByteString).bytes;
-    const paramTxId = Number((inlineDatum[1] as Integer).int);
-    const tokenNameHex = (inlineDatum[2] as BuiltinByteString).bytes;
+// --------------------------------------------------------------- Treasury
 
-    const giftCardScript = this.giftCardCbor(tokenNameHex, paramTxHash, paramTxId);
-    const policyId = resolveScriptHash(giftCardScript, LANGUAGE_VERSION);
-    const redeemScript = this.redeemCbor(tokenNameHex, policyId);
+export type TreasuryDeployment = {
+  script: PlutusScript;
+  /** Script hash; the treasury NFT policy id and payment credential. */
+  policyId: string;
+  address: string;
+  nftUnit: string;
+  params: WalletParams;
+};
 
-    return this.builder.build(
-      [
-        spend.plutus({
-          utxo: giftCardUtxo,
-          script: { code: redeemScript, version: LANGUAGE_VERSION },
-          redeemer: { data: "" },
-          label: "giftCard",
-        }),
-        mint.plutus({
-          script: { code: giftCardScript, version: LANGUAGE_VERSION },
-          redeemer: { data: mConStr1([]) },
-          assets: { [tokenNameHex]: -1n },
-        }),
-      ],
-      { payer: this.wallet },
-    );
+/** Derive the smart-wallet (treasury) script and its identifiers. */
+export function deriveTreasury(
+  validators: BonkoValidators,
+  params: WalletParams,
+  networkId: 0 | 1,
+): TreasuryDeployment {
+  const script = applyScript(validators.smartWallet, walletParamsToData(params));
+  const policyId = scriptHashOf(script);
+  return {
+    script,
+    policyId,
+    address: scriptAddressOf(script, networkId),
+    nftUnit: policyId + params.walletTokenName,
+    params,
   };
+}
 
-  /**
-   * Find the gift-card UTxO produced by a `createGiftCard` transaction: the
-   * output carrying an inline datum (the one locked at the redeem address).
-   */
-  getGiftCardUtxo = async (txHash: string): Promise<UTxO | undefined> => {
-    const utxos = await this.provider.fetchUTxOs(txHash);
-    return utxos.find((u) => u.output.plutusData !== undefined);
-  };
+// --------------------------------------------------------------- Payroll policy
+
+export type PayrollPolicyParams = {
+  /** The treasury's script credential (payment credential). */
+  wallet: Credential;
+  walletTokenName: string;
+  /** Per-spend net ADA outflow cap, in lovelace. */
+  maxOutflow: number | bigint;
+  /** Per-spend fee cap, in lovelace. */
+  maxFee: number | bigint;
+};
+
+/**
+ * Derive Bonko's composite payroll spender. It is parameterised by the
+ * treasury script credential and the treasury NFT name, exactly as the
+ * delegated-withdrawal framework expects, plus the two caps.
+ */
+export function derivePayrollPolicy(
+  validators: BonkoValidators,
+  params: PayrollPolicyParams,
+  networkId: 0 | 1,
+): PlutusScript {
+  return applyScript(validators.payrollPolicy, [
+    credentialToData(params.wallet),
+    params.walletTokenName,
+    params.maxOutflow,
+    params.maxFee,
+  ]);
+}
+
+// --------------------------------------------- Optional library validators
+
+/** Derive the library's `full_recipient_allow_list` spender from our code. */
+export function deriveFullRecipientAllowList(
+  validators: BonkoValidators,
+  params: FullRecipientAllowListParams,
+): PlutusScript {
+  return applyScript(
+    validators.fullRecipientAllowList,
+    fullRecipientAllowListParamsToData(params),
+  );
+}
+
+/** Derive the library's `fee_cap` spender from our code. */
+export function deriveFeeCap(
+  validators: BonkoValidators,
+  params: { wallet: Credential; walletTokenName: string; maxFee: number },
+): PlutusScript {
+  return applyScript(validators.feeCap, [
+    credentialToData(params.wallet),
+    params.walletTokenName,
+    params.maxFee,
+  ]);
+}
+
+/** Derive the library's `lovelace_spending_limit` spender from our code. */
+export function deriveLovelaceSpendingLimit(
+  validators: BonkoValidators,
+  params: { wallet: Credential; walletTokenName: string; bound: number },
+): PlutusScript {
+  return applyScript(validators.lovelaceSpendingLimit, [
+    credentialToData(params.wallet),
+    params.walletTokenName,
+    params.bound,
+  ]);
+}
+
+// --------------------------------------------------------------- Utils
+
+/**
+ * Encode an output reference as Aiken's `OutputReference` data:
+ * `Constr 0 [txHash: ByteArray, outputIndex: Int]`.
+ */
+export function outputReferenceData(ref: TxInput): Data {
+  return mConStr0([ref.txHash, ref.outputIndex]);
 }

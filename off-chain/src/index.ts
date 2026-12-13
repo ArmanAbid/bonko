@@ -1,9 +1,8 @@
-// Library entry point. Re-exports the framework-agnostic core so the package
-// can be imported from a backend or a frontend:
-//
-//   import { GiftCardContract, getGiftCardValidators } from "bonko-off-chain";
-//
-// Node-only helpers (reading the blueprint from disk, building a wallet from
-// environment variables) live behind the "bonko-off-chain/node"
-// subpath so they never reach a browser bundle.
+// Library entry point. Framework-agnostic and browser-safe: contract bindings,
+// transaction parts, and validation. Node-only helpers (blueprint on disk,
+// provider/builder wiring) live behind the "bonko-off-chain/node" subpath.
+
 export * from "./contract.js";
+export * from "./direct.js";
+export * from "./treasury.js";
+export * from "./validate.js";

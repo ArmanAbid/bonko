@@ -1,7 +1,7 @@
 {
   "name": "bonko-off-chain",
-  "version": "0.0.0",
-  "description": "Off-chain GiftCard bindings for bonko — importable as a library",
+  "version": "0.1.0",
+  "description": "Bonko off-chain bindings: direct payouts, the smart-wallet treasury, and the payroll policy (MeshJS)",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -20,18 +20,17 @@
     "dist"
   ],
   "scripts": {
-    "bundle-blueprint": "node scripts/bundle-blueprint.mjs",
-    "prebuild": "npm run bundle-blueprint",
     "build": "tsc",
-    "pretypecheck": "npm run bundle-blueprint",
     "typecheck": "tsc --noEmit",
-    "prestart": "npm run bundle-blueprint",
     "start": "tsx src/cli.ts",
-    "pretest": "npm run bundle-blueprint",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@contracts-library/meshjs": "0.2.0",
     "@meshsdk/core": "2.0.1",
+    "@meshsdk/core-cst": "2.0.1",
+    "@utxorpc/sdk": "^0.9.0",
+    "cbor": "^10.0.12",
     "dotenv": "^16.4.0"
   },
   "devDependencies": {
