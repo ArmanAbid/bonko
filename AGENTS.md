@@ -101,3 +101,33 @@ Then run `/cardano-context` to persist Cardano directives into this project. (Ot
 - **`blueprint/plutus.json` is a build artifact**, not source. It won't exist until an on-chain build has run; regenerate it with `just build` rather than editing it by hand.
 - **Keep the interface contract intact.** If you add or swap a component, make it read/write the same `blueprint/` and `.env` keys — that's what keeps the stack composable without per-pair glue.
 - **Don't add a top-level `dev` target** or make one component import another's source. Cross-component coupling belongs in the contract, not the code.
+
+## Decisions worth keeping
+
+- **Wallet balance reads the wallet first.** `lib/wallet.ts` decodes CIP-30
+  `getBalance()` (a CBOR Value, not a number) and `chain.tsx` uses it before
+  falling back to summing every address the wallet reveals. One address is
+  often empty, which looked like "0 ADA" for a funded wallet.
+- **Unknown is not zero.** `useSpendable()` returns `null` when the balance
+  cannot be read (wrong network, provider error). Every screen shows `—` and a
+  reason; never a fabricated `0` and never the workspace sample for a connected
+  wallet.
+- **Approvals are wallet-signed.** `signData` over the run payload; the COSE key
+  counts once per run, so one wallet cannot fill two seats.
+- **No invented workspace data.** There is no seeded company, history, balance or
+  "demo workspace" button. `emptyState()` is the only starting point, and a
+  workspace with no address reports its balance as unknown (`—`), not `0.00`.
+- **Confirmations are `tip − inclusion + 1`.** `/api/chain/tx` reports
+  `found:false` for a mempool hash and throws when the provider is down; a
+  receipt never prints a depth it did not read.
+- **Mesh's Koios provider sends `Bearer ` when the token is empty**, which Koios
+  rejects with 403. `createProvider` omits the token argument unless one is set,
+  and `ChainService.tip()` reads `/tip` itself because Mesh's
+  `fetchLatestBlock` calls an unimplemented `fetchBlockInfo`.
+- **Settings changes are timelocked, not multisig.** `propose_auth`/`apply_auth`
+  are the deploying admin key; the backend refuses `applyDelayMs` under one hour
+  (default 24 h). The settings validator uses the library's typed datum check,
+  not the permissive `fn(_) { True }`.
+- **`hidden` on a `Btn`/`LinkBtn` does nothing.** The button's own `inline-flex`
+  wins the display cascade, so a "mobile-only hide" has to be a wrapper element
+  (`<span class="hidden sm:contents">`). Same trap for any `flex` component.

@@ -23,3 +23,6 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Local workspace data written by the backend in preview
+backend/data/
