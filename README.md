@@ -1,4 +1,4 @@
-# bonko — the app
+# bonko
 
 The product behind the Bonko site: a payment workspace for Cardano. Build a
 payment run, review it, approve it with a CIP-30 wallet, settle it, and keep the
@@ -7,6 +7,9 @@ receipt. See the top-level `README.md` for the business model and the site.
 Started from [`cardano-init`](https://github.com/input-output-hk/cardano-init)
 and keeps its interface contract: the on-chain build produces
 `blueprint/plutus.json`, and every component reads chain settings from `.env`.
+
+##Team
+Solo
 
 ## Run it
 
