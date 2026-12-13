@@ -9,7 +9,7 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Conventions
 
-- One document per protocol or feature (e.g. `giftcard.md`). Add new ones next
+- One document per protocol or feature (e.g. `bonko.md`). Add new ones next
   to it and list them below.
 - Each document describes **actors**, **assets**, **validators** (parameters,
   datum, redeemer, and the rules they enforce), **transactions** (inputs,
@@ -21,5 +21,6 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Documents
 
-- [`giftcard.md`](giftcard.md): the gift-card example protocol shipped with the
-  generated project. Replace it with your own protocol's spec.
+- [`bonko.md`](bonko.md): the Bonko payroll protocol — actors, assets, the
+  Settings and smart-wallet treasury validators, Bonko's composite payroll
+  policy, and the transactions and invariants that tie them together.
