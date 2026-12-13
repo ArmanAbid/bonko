@@ -1,0 +1,32 @@
+# Backend component (MeshJS HTTP service)
+# Part of bonko
+#
+# The service reads the shared root `.env` and `blueprint/plutus.json` at
+# runtime. `build` also makes sure the off-chain library it imports
+# (`file:../off-chain`) has been compiled first, so this component still builds
+# on its own.
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+# The backend imports bonko-off-chain's dist/, so compile it when stale.
+_library: _install
+    @if [ ! -d ../off-chain/node_modules ]; then (cd ../off-chain && npm install --no-fund --no-audit --loglevel=error); fi
+    @if [ ! -f ../off-chain/dist/index.js ] || [ ../off-chain/src -nt ../off-chain/dist/index.js ] || [ ../off-chain/src/node.ts -nt ../off-chain/dist/node.js ]; then (cd ../off-chain && npm run --silent build); fi
+
+build: _library
+    @npm run --silent build
+
+test: _library
+    @npm run --silent test
+
+# Start the HTTP service with watch/reload (http://127.0.0.1:8787).
+dev: _library
+    npm run dev
+
+# Start once without watching.
+start: _library
+    npm run start
+
+clean:
+    @rm -rf node_modules dist data

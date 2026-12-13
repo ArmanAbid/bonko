@@ -1,0 +1,28 @@
+{
+  "name": "bonko-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bonko HTTP service: payment runs, direct ADA payouts, and the smart-wallet treasury",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@contracts-library/meshjs": "0.2.0",
+    "@meshsdk/core": "2.0.1",
+    "@meshsdk/core-cst": "2.0.1",
+    "bonko-off-chain": "file:../off-chain",
+    "dotenv": "^16.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^2.0.0"
+  }
+}
