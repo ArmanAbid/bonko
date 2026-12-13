@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#082a1f" />
+    <title>Bonko — project deck</title>
+    <style>
+      @font-face {
+        font-family: "Bricolage Grotesque";
+        src: url("/fonts/bricolage.woff2") format("woff2");
+        font-weight: 200 800;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Instrument Serif";
+        src: url("/fonts/instrument-serif.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Instrument Serif";
+        src: url("/fonts/instrument-serif-italic.woff2") format("woff2");
+        font-weight: 400;
+        font-style: italic;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Instrument Sans";
+        src: url("/fonts/instrument-sans.woff2") format("woff2");
+        font-weight: 400 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "IBM Plex Mono";
+        src: url("/fonts/plex-mono-400.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "IBM Plex Mono";
+        src: url("/fonts/plex-mono-500.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+      }
+
+      :root {
+        --paper: #f7f7f3;
+        --paper-soft: #fdfdfb;
+        --paper-deep: #eef0e8;
+        --ink: #0f1a15;
+        --ink-soft: #5b665f;
+        --line: #e2e5da;
+        --pine: #0d3b2c;
+        --pine-deep: #082a1f;
+        --mint: #c7efd9;
+        --accent: #1d7d59;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        background: #e6e8e0;
+        color: var(--ink);
+        font-family: "Instrument Sans", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+
+      .viewport {
+        position: relative;
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      .stage {
+        width: 1280px;
+        height: 720px;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform-origin: center center;
+        background: var(--paper);
+        box-shadow: 0 40px 90px -50px rgba(8, 42, 31, 0.55), 0 0 0 1px rgba(15, 26, 21, 0.06);
+        overflow: hidden;
+      }
+
+      .slide {
+        position: absolute;
+        inset: 0;
+        padding: 76px 84px;
+        display: none;
+        flex-direction: column;
+        background: var(--paper);
+        color: var(--ink);
+      }
+      .slide.is-active { display: flex; animation: rise 420ms cubic-bezier(.16, 1, .3, 1) both; }
+      .slide.dark { background: var(--pine-deep); color: var(--paper); }
+
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: none; }
+      }
+
+      /* ---------------------------------------------------------------- brand */
+      .brand { display: inline-flex; align-items: center; gap: 10px; }
+      .brand svg { display: block; }
+      .brand .word {
+        font-family: "Bricolage Grotesque", "Instrument Sans", sans-serif;
+        font-weight: 700;
+        font-size: 23px;
+        letter-spacing: -0.045em;
+        line-height: 1;
+      }
+      .brand .word .dot { color: var(--accent); }
+      .dark .brand .word .dot { color: var(--mint); }
+
+      .topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: none;
+      }
+      .stamp {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11.5px;
+        letter-spacing: 0.01em;
+        color: color-mix(in srgb, var(--ink) 45%, transparent);
+      }
+      .dark .stamp { color: color-mix(in srgb, var(--paper) 45%, transparent); }
+
+      /* ----------------------------------------------------------------- type */
+      .display {
+        font-family: "Instrument Serif", Georgia, serif;
+        font-weight: 400;
+        letter-spacing: -0.025em;
+        line-height: 0.98;
+        margin: 0;
+      }
+      .display em { font-style: italic; }
+
+      .lede {
+        font-size: 17px;
+        line-height: 1.55;
+        color: var(--ink-soft);
+        margin: 0;
+      }
+      .dark .lede { color: color-mix(in srgb, var(--paper) 62%, transparent); }
+
+      /* ----------------------------------------------------------------- cover */
+      .cover { justify-content: space-between; }
+      .cover .glow {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(80% 70% at 50% 118%, rgba(199, 239, 217, 0.22), transparent 60%),
+          radial-gradient(55% 55% at 88% -10%, rgba(29, 125, 89, 0.5), transparent 65%);
+        pointer-events: none;
+      }
+      .cover .mid { position: relative; padding-bottom: 26px; }
+      .cover h1 {
+        font-size: 96px;
+        max-width: 980px;
+      }
+      .cover .lede { margin-top: 26px; max-width: 520px; font-size: 17.5px; }
+      .cover .foot {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .cover .foot .rule {
+        position: absolute;
+        top: -26px;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: color-mix(in srgb, var(--paper) 16%, transparent);
+      }
+
+      /* ------------------------------------------------------------ two-column */
+      .split {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.02fr 0.98fr;
+        gap: 64px;
+        align-items: center;
+        padding-top: 34px;
+      }
+      .split h1 { font-size: 56px; line-height: 1.04; max-width: 520px; }
+      .split .lede { margin-top: 18px; max-width: 430px; }
+
+      .rows { display: flex; flex-direction: column; }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 18px;
+        align-items: baseline;
+        padding: 21px 0;
+        border-top: 1px solid var(--line);
+      }
+      .row:last-child { border-bottom: 1px solid var(--line); }
+      .row .name {
+        font-size: 16.5px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .row .name span {
+        display: block;
+        margin-top: 5px;
+        font-size: 13.5px;
+        font-weight: 400;
+        line-height: 1.5;
+        color: var(--ink-soft);
+        max-width: 330px;
+      }
+      .row .figure {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--pine);
+        white-space: nowrap;
+      }
+      .row .figure small {
+        display: block;
+        margin-top: 3px;
+        font-size: 10.5px;
+        font-weight: 400;
+        color: color-mix(in srgb, var(--ink) 42%, transparent);
+        text-align: right;
+      }
+
+      .note {
+        flex: none;
+        margin-top: 30px;
+        font-size: 12.5px;
+        line-height: 1.6;
+        color: color-mix(in srgb, var(--ink) 55%, transparent);
+        max-width: 760px;
+      }
+      .note b { color: var(--ink); font-weight: 600; }
+
+      /* -------------------------------------------------------------- compare */
+      .compare {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 26px;
+        padding-top: 14px;
+      }
+      .compare-head {
+        display: grid;
+        grid-template-columns: 1.08fr 0.92fr;
+        gap: 54px;
+        align-items: end;
+      }
+      .compare-head h1 { font-size: 44px; line-height: 1.05; max-width: 610px; }
+      .compare-head .lede { max-width: 410px; font-size: 14.5px; }
+      .compare .matrix-scroll { margin-top: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+      .compare .matrix-scroll .matrix { margin-top: 0; }
+
+      /* --------------------------------------------------------------- matrix */
+      .matrix {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 4px;
+        font-size: 12.5px;
+      }
+      .matrix th, .matrix td {
+        text-align: left;
+        vertical-align: top;
+        padding: 14px 13px;
+        border-top: 1px solid var(--line);
+      }
+      .matrix thead th {
+        border-top: 0;
+        padding-bottom: 9px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: color-mix(in srgb, var(--ink) 42%, transparent);
+      }
+      .matrix tbody th {
+        width: 150px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: -0.005em;
+        color: var(--ink);
+      }
+      .matrix td { line-height: 1.45; color: var(--ink-soft); }
+      .matrix .us {
+        background: color-mix(in srgb, var(--mint) 24%, #fff);
+        color: var(--ink);
+      }
+      .matrix thead .us { color: var(--pine); }
+      .matrix thead th.us { box-shadow: inset 0 2px 0 var(--pine); }
+      .matrix tbody tr:last-child th,
+      .matrix tbody tr:last-child td { border-bottom: 1px solid var(--line); }
+
+      .dark .row { border-color: color-mix(in srgb, var(--paper) 14%, transparent); }
+      .dark .row:last-child { border-bottom-color: color-mix(in srgb, var(--paper) 14%, transparent); }
+      .dark .row .name { color: var(--paper); }
+      .dark .row .name span { color: color-mix(in srgb, var(--paper) 58%, transparent); }
+      .dark .row .figure { color: var(--mint); }
+      .dark .row .figure small { color: color-mix(in srgb, var(--paper) 42%, transparent); }
+      .dark .split h1 { color: var(--paper); }
+      .dark .note { color: color-mix(in srgb, var(--paper) 52%, transparent); }
+      .dark .note b { color: var(--paper); }
+
+      /* ----------------------------------------------------------------- close */
+      .close { justify-content: space-between; background: var(--paper-deep); }
+      .close .mid {
+        margin-top: auto;
+        margin-bottom: auto;
+      }
+      .close h1 { font-size: 66px; max-width: 940px; }
+      .close .lede { margin-top: 24px; max-width: 470px; }
+      .close .foot {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 24px;
+        border-top: 1px solid var(--line);
+        padding-top: 22px;
+      }
+      .close .site { font-weight: 600; font-size: 14px; }
+
+      /* ------------------------------------------------------------------ nav */
+      .dots {
+        position: fixed;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 7px;
+        z-index: 5;
+      }
+      .dots button {
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        background: none;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
+      .dots button::after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(15, 26, 21, 0.24);
+        transition: width 200ms ease, background 200ms ease;
+      }
+      .dots button[aria-current="true"]::after { width: 18px; background: var(--pine); }
+      .dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
+
+      .hint {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 10px;
+        color: rgba(15, 26, 21, 0.38);
+        z-index: 5;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .slide.is-active { animation: none; }
+      }
+
+      /* ---------------------------------------------------------------- phone */
+      @media (max-width: 780px) {
+        html, body { background: var(--paper); overflow-x: hidden; }
+        body {
+          display: block;
+          min-height: 0;
+          overflow-x: hidden;
+          overflow-y: auto;
+        }
+        .viewport { width: 100%; height: auto; overflow: visible; }
+        .stage {
+          position: static;
+          width: 100%;
+          height: auto;
+          transform: none !important;
+          box-shadow: none;
+          overflow: visible;
+        }
+        .slide {
+          display: flex !important;
+          position: relative;
+          inset: auto;
+          height: auto;
+          min-height: 0;
+          padding: 40px 24px 36px;
+          border-bottom: 1px solid var(--line);
+          animation: none !important;
+        }
+        .slide.dark { border-bottom: 0; }
+        .cover { min-height: 92dvh; }
+        .cover h1 { font-size: clamp(42px, 12vw, 76px); max-width: none; }
+        .cover .lede { margin-top: 20px; max-width: none; font-size: 16px; }
+        .cover .mid { padding-bottom: 18px; }
+        .cover .foot { flex-wrap: wrap; gap: 8px 20px; }
+        .split {
+          grid-template-columns: 1fr;
+          gap: 26px;
+          align-items: start;
+          padding-top: 26px;
+        }
+        .split h1 { font-size: clamp(31px, 9.2vw, 48px); max-width: none; }
+        .split .lede { margin-top: 14px; max-width: none; font-size: 15.5px; }
+        .row { grid-template-columns: 1fr; gap: 7px; padding: 16px 0; }
+        .row .name span { max-width: none; font-size: 13px; }
+        .row .figure { font-size: 14px; }
+        .row .figure small { display: inline; margin-left: 5px; text-align: left; }
+        .note { margin-top: 22px; font-size: 12px; }
+        .compare { gap: 20px; padding-top: 20px; }
+        .compare-head { grid-template-columns: 1fr; gap: 14px; align-items: start; }
+        .compare-head h1 { font-size: clamp(28px, 8.6vw, 40px); }
+        .compare-head .lede { font-size: 14px; }
+        .matrix-scroll { overflow-x: auto; }
+        .matrix { min-width: 620px; font-size: 12px; }
+        .matrix th, .matrix td { padding: 11px 10px; }
+        .matrix tbody th { width: 132px; }
+        .close { min-height: 86dvh; }
+        .close h1 { font-size: clamp(30px, 8.6vw, 44px); max-width: none; }
+        .close .mid { margin: auto 0; }
+        .close .foot { flex-wrap: wrap; gap: 8px 20px; }
+        .topline { gap: 12px; flex-wrap: wrap; }
+        .slide:last-child { break-after: auto; page-break-after: auto; }
+        .dots, .hint { display: none !important; }
+      }
+
+      /* ---------------------------------------------------------------- print */
+      @page { size: 13.3333in 7.5in; margin: 0; }
+      @media print {
+        html, body { background: #fff; overflow: visible; }
+        body { display: block; }
+        .viewport { display: block; width: auto; height: auto; }
+        .stage {
+          position: static;
+          top: auto;
+          left: auto;
+          width: auto;
+          height: auto;
+          transform: none !important;
+          box-shadow: none;
+          overflow: visible;
+        }
+        .slide {
+          display: flex !important;
+          position: relative;
+          width: 1280px;
+          height: 720px;
+          overflow: hidden;
+          break-after: page;
+          page-break-after: always;
+          animation: none !important;
+        }
+        .dots, .hint { display: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="viewport" id="viewport">
+      <main class="stage" id="stage" aria-live="polite">
+        <!-- 1 · cover -->
+        <section class="slide dark cover is-active" aria-label="Bonko, cover">
+          <div class="glow"></div>
+          <div class="topline">
+            <span class="brand" aria-label="Bonko">
+              <svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true">
+                <g fill="none" stroke="#f7f7f3" stroke-width="5.6" stroke-linecap="round">
+                  <path d="M9.9 6.2V23.4" />
+                  <circle cx="18.2" cy="19.2" r="7" />
+                </g>
+                <circle cx="18.2" cy="19.2" r="2.7" fill="#0d3b2c" />
+              </svg>
+              <span class="word" style="color:#f7f7f3">bonko<span class="dot">.</span></span>
+            </span>
+            <span class="stamp">Preview build · Preprod · 2026</span>
+          </div>
+
+          <div class="mid">
+            <h1 class="display">Everyone paid.<br />One <em>settlement</em>.</h1>
+            <p class="lede">
+              Bonko is a payment workspace for teams that pay people in ADA on Cardano.
+            </p>
+          </div>
+
+          <div class="foot">
+            <span class="rule"></span>
+            <span class="stamp">bonko.xyz</span>
+            <span class="stamp">Payroll · contractors · contributors</span>
+          </div>
+        </section>
+
+        <!-- 2 · the problem -->
+        <section class="slide" aria-label="The problem">
+          <div class="topline">
+            <span class="brand">
+              <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+                <g fill="none" stroke="#0d3b2c" stroke-width="5.6" stroke-linecap="round">
+                  <path d="M9.9 6.2V23.4" />
+                  <circle cx="18.2" cy="19.2" r="7" />
+                </g>
+                <circle cx="18.2" cy="19.2" r="2.7" fill="#c7efd9" />
+              </svg>
+              <span class="word">bonko<span class="dot">.</span></span>
+            </span>
+            <span class="stamp">01 — the problem</span>
+          </div>
+
+          <div class="split">
+            <div>
+              <h1 class="display">Paying a team is a spreadsheet and a stack of <em>transactions</em>.</h1>
+              <p class="lede">
+                Cardano made the money cheap and final. The work around it never changed: a list, a
+                wallet, and a chat thread that says “go ahead”.
+              </p>
+            </div>
+
+            <div class="rows">
+              <div class="row">
+                <div class="name">
+                  Paying is manual
+                  <span>Someone pastes twenty addresses into a wallet and signs twenty times. One bad character is money gone.</span>
+                </div>
+                <div class="figure">20×<small>signatures</small></div>
+              </div>
+              <div class="row">
+                <div class="name">
+                  Approvals live in chat
+                  <span>“Approved” is a DM. No record of who agreed, to which version, for how much.</span>
+                </div>
+                <div class="figure">0<small>records</small></div>
+              </div>
+              <div class="row">
+                <div class="name">
+                  The receipt is a screenshot
+                  <span>Finance gets an explorer link and reconciles it by hand, months later, from memory.</span>
+                </div>
+                <div class="figure">1<small>screenshot</small></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="note">
+            The cost is not the network fee. <b>It is the hour before the payment and the week after
+            it</b> — assembling the list, chasing the second signer, reconstructing what happened.
+          </p>
+        </section>
+
+        <!-- 3 · the alternatives -->
+        <section class="slide" aria-label="Why Bonko">
+          <div class="topline">
+            <span class="brand">
+              <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+                <g fill="none" stroke="#0d3b2c" stroke-width="5.6" stroke-linecap="round">
+                  <path d="M9.9 6.2V23.4" />
+                  <circle cx="18.2" cy="19.2" r="7" />
+                </g>
+                <circle cx="18.2" cy="19.2" r="2.7" fill="#c7efd9" />
+              </svg>
+              <span class="word">bonko<span class="dot">.</span></span>
+            </span>
+            <span class="stamp">02 — why us</span>
+          </div>
+
+          <div class="compare">
+            <div class="compare-head">
+              <h1 class="display">Each alternative solves a slice. <em>Nobody owns the run.</em></h1>
+              <p class="lede">
+                Exchanges move money but hold it. Wallets sign but don’t remember. Payroll software
+                is built for other chains.
+              </p>
+            </div>
+
+            <div class="matrix-scroll">
+              <table class="matrix">
+                <thead>
+                  <tr>
+                    <th scope="col">For 20 people</th>
+                    <th scope="col">Spreadsheet<br />+ wallet</th>
+                    <th scope="col">Exchange<br />payout</th>
+                    <th scope="col">EVM payroll<br />app</th>
+                    <th scope="col" class="us">Bonko</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">One action</th>
+                    <td>20 addresses, 20 signatures</td>
+                    <td>One withdrawal, custodial</td>
+                    <td>One batch, another chain</td>
+                    <td class="us">Batches of 10 per transaction, in order</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Who approved</th>
+                    <td>A chat thread</td>
+                    <td>The exchange login</td>
+                    <td>Role settings in a SaaS</td>
+                    <td class="us">A policy on the run, checked before signing</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Proof it landed</th>
+                    <td>A screenshot</td>
+                    <td>A statement PDF</td>
+                    <td>A vendor dashboard</td>
+                    <td class="us">The hash, the fee, every line</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Your keys</th>
+                    <td>You sign each one</td>
+                    <td>Held by the exchange</td>
+                    <td>Custodial or bridged</td>
+                    <td class="us">Your wallet signs; Bonko never holds funds</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">What it costs</th>
+                    <td>One network fee each</td>
+                    <td>Withdrawal fee and spread</td>
+                    <td>Subscription plus gas</td>
+                    <td class="us">One fee per 10 recipients</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p class="note">
+            Categories, not vendors — strong products exist in every column. <b>The gap is the object
+            itself:</b> people, policy and proof bound to one run that ends in a Cardano transaction.
+          </p>
+        </section>
+
+        <!-- 4 · what it is -->
+        <section class="slide" aria-label="What it is">
+          <div class="topline">
+            <span class="brand">
+              <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+                <g fill="none" stroke="#0d3b2c" stroke-width="5.6" stroke-linecap="round">
+                  <path d="M9.9 6.2V23.4" />
+                  <circle cx="18.2" cy="19.2" r="7" />
+                </g>
+                <circle cx="18.2" cy="19.2" r="2.7" fill="#c7efd9" />
+              </svg>
+              <span class="word">bonko<span class="dot">.</span></span>
+            </span>
+            <span class="stamp">03 — the product</span>
+          </div>
+
+          <div class="split">
+            <div>
+              <h1 class="display">From a list of people to a signed receipt.</h1>
+              <p class="lede">
+                One place to prepare a payment run, collect the approvals your policy requires,
+                and settle the whole batch.
+              </p>
+            </div>
+
+            <div class="rows">
+              <div class="row">
+                <div class="name">
+                  Prepare
+                  <span>People, wallets and default pay live in one directory. A run is a review, not a rebuild.</span>
+                </div>
+              </div>
+              <div class="row">
+                <div class="name">
+                  Approve
+                  <span>One key for a solo owner, up to 2-of-3 for a team. The rule is enforced before money moves.</span>
+                </div>
+              </div>
+              <div class="row">
+                <div class="name">
+                  Settle
+                  <span>Large runs split into batches of ten and settle in order. The receipt keeps every hash, the fee and every line.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="note">
+            <b>Working in the preview:</b> sign-in and onboarding, scoped runs, recurring schedules,
+            single-key and multisig approvals, a funding ledger, and CSV export.
+          </p>
+        </section>
+
+        <!-- 3 · how it makes money -->
+        <section class="slide" aria-label="How it makes money">
+          <div class="topline">
+            <span class="brand">
+              <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+                <g fill="none" stroke="#0d3b2c" stroke-width="5.6" stroke-linecap="round">
+                  <path d="M9.9 6.2V23.4" />
+                  <circle cx="18.2" cy="19.2" r="7" />
+                </g>
+                <circle cx="18.2" cy="19.2" r="2.7" fill="#c7efd9" />
+              </svg>
+              <span class="word">bonko<span class="dot">.</span></span>
+            </span>
+            <span class="stamp">04 — business model</span>
+          </div>
+
+          <div class="split">
+            <div>
+              <h1 class="display">Three ways it <em>earns</em>.</h1>
+              <p class="lede">
+                Software priced per company, not per employee — so paying twenty people costs the
+                same effort as paying two.
+              </p>
+            </div>
+
+            <div class="rows">
+              <div class="row">
+                <div class="name">
+                  Subscription
+                  <span>A workspace plan, priced by how many people you pay each month.</span>
+                </div>
+                <div class="figure">$29–199<small>per month</small></div>
+              </div>
+              <div class="row">
+                <div class="name">
+                  Per settled run
+                  <span>A flat fee each time a batch settles, billed to the company.</span>
+                </div>
+                <div class="figure">$2–5<small>per run</small></div>
+              </div>
+              <div class="row">
+                <div class="name">
+                  Off-ramp share
+                  <span>A cut of the conversion fee when ADA becomes a bank payout.</span>
+                </div>
+                <div class="figure">0.3–0.8%<small>of payout</small></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="note">
+            Settlement on Cardano costs cents, so transaction margin is not the business.
+            <b>The workflow, the approval trail and the receipt are.</b> Figures are proposed
+            pricing, not validated revenue.
+          </p>
+        </section>
+
+        <!-- 6 · vision -->
+        <section class="slide dark" aria-label="Vision">
+          <div class="topline">
+            <span class="brand">
+              <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+                <g fill="none" stroke="#f7f7f3" stroke-width="5.6" stroke-linecap="round">
+                  <path d="M9.9 6.2V23.4" />
+                  <circle cx="18.2" cy="19.2" r="7" />
+                </g>
+                <circle cx="18.2" cy="19.2" r="2.7" fill="#0d3b2c" />
+              </svg>
+              <span class="word" style="color:#f7f7f3">bonko<span class="dot">.</span></span>
+            </span>
+            <span class="stamp">05 — vision</span>
+          </div>
+
+          <div class="split">
+            <div>
+              <h1 class="display">The run becomes the <em>primitive</em>.</h1>
+              <p class="lede">
+                Payroll is only the first reason to pay. Every team payment has one shape: who, how
+                much, who approved, what landed.
+              </p>
+            </div>
+
+            <div class="rows">
+              <div class="row">
+                <div class="name">
+                  Today
+                  <span>A run you prepare, approve and settle on Preprod, with a receipt that outlives the spreadsheet.</span>
+                </div>
+                <div class="figure">preview<small>Preprod</small></div>
+              </div>
+              <div class="row">
+                <div class="name">
+                  Next
+                  <span>Grants, bounties and contractor payouts. Same run, a different reason to pay.</span>
+                </div>
+                <div class="figure">3<small>design partners</small></div>
+              </div>
+              <div class="row">
+                <div class="name">
+                  Then
+                  <span>Spending policy held by a script: a cap per person, a cap per month, paid only to key-controlled recipients.</span>
+                </div>
+                <div class="figure">on-chain<small>treasury</small></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="note">
+            Cardano is the right rail for this: predictable fees, native assets, and settlement cheap
+            enough that paying 8 people and 800 is the same workflow. <b>Today it is a Preprod preview
+            — no funded mainnet settlement yet.</b>
+          </p>
+        </section>
+
+        <!-- 7 · close -->
+        <section class="slide close" aria-label="Where it goes next">
+          <div class="topline">
+            <span class="brand">
+              <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+                <g fill="none" stroke="#0d3b2c" stroke-width="5.6" stroke-linecap="round">
+                  <path d="M9.9 6.2V23.4" />
+                  <circle cx="18.2" cy="19.2" r="7" />
+                </g>
+                <circle cx="18.2" cy="19.2" r="2.7" fill="#c7efd9" />
+              </svg>
+              <span class="word">bonko<span class="dot">.</span></span>
+            </span>
+            <span class="stamp">06 — next</span>
+          </div>
+
+          <div class="mid">
+            <h1 class="display">Payroll first. Then grants, bounties and contractor payouts.</h1>
+            <p class="lede">
+              Same run, same approvals — different reasons to pay. Looking for three design
+              partners already paying in ADA.
+            </p>
+          </div>
+
+          <div class="foot">
+            <span class="site">bonko.xyz</span>
+            <span class="stamp">hello@bonko.xyz</span>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="dots" id="dots" aria-label="Slides"></nav>
+    <span class="hint" aria-hidden="true">← → · F fullscreen</span>
+
+    <script>
+      const stage = document.getElementById("stage");
+      const slides = [...document.querySelectorAll(".slide")];
+      const dots = document.getElementById("dots");
+      let index = 0;
+
+      slides.forEach((slide, i) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-label", `Slide ${i + 1} of ${slides.length}`);
+        button.addEventListener("click", () => show(i));
+        dots.appendChild(button);
+      });
+
+      const stacked = () => window.matchMedia("(max-width: 780px)").matches;
+
+      function show(next) {
+        index = Math.max(0, Math.min(slides.length - 1, next));
+        slides.forEach((slide, i) => {
+          slide.classList.toggle("is-active", i === index);
+          slide.setAttribute("aria-hidden", stacked() || i === index ? "false" : "true");
+        });
+        [...dots.children].forEach((dot, i) =>
+          dot.setAttribute("aria-current", i === index ? "true" : "false"),
+        );
+        if (!stacked()) history.replaceState(null, "", index === 0 ? " " : `#${index + 1}`);
+      }
+
+      function fit() {
+        if (stacked()) {
+          stage.style.transform = "";
+          return;
+        }
+        const pad = 48;
+        const scale = Math.min(
+          (window.innerWidth - pad) / 1280,
+          (window.innerHeight - pad) / 720,
+        );
+        stage.style.transform = `translate(-50%, -50%) scale(${Math.min(1, scale)})`;
+      }
+
+      let lastStacked = stacked();
+      window.addEventListener("resize", () => {
+        fit();
+        if (stacked() !== lastStacked) {
+          lastStacked = stacked();
+          show(index);
+        }
+      });
+      fit();
+
+      window.addEventListener("keydown", (event) => {
+        if (stacked()) return;
+        const key = event.key;
+        if (["ArrowRight", " ", "PageDown", "Enter"].includes(key)) {
+          event.preventDefault();
+          show(index + 1);
+        } else if (["ArrowLeft", "PageUp", "Backspace"].includes(key)) {
+          event.preventDefault();
+          show(index - 1);
+        } else if (key === "Home") {
+          show(0);
+        } else if (key === "End") {
+          show(slides.length - 1);
+        } else if (key.toLowerCase() === "f") {
+          if (document.fullscreenElement) document.exitFullscreen();
+          else document.documentElement.requestFullscreen?.();
+        }
+      });
+
+      let touchX = null;
+      window.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+      window.addEventListener("touchend", (e) => {
+        if (touchX === null || stacked()) return;
+        const dx = e.changedTouches[0].clientX - touchX;
+        if (Math.abs(dx) > 44) show(index + (dx < 0 ? 1 : -1));
+        touchX = null;
+      });
+
+      const fromHash = Number(location.hash.replace("#", ""));
+      if (!stacked() && Number.isFinite(fromHash) && fromHash >= 1 && fromHash <= slides.length) {
+        show(fromHash - 1);
+      } else {
+        show(0);
+      }
+    </script>
+  </body>
+</html>
