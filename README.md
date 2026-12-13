@@ -8,7 +8,8 @@ Started from [`cardano-init`](https://github.com/input-output-hk/cardano-init)
 and keeps its interface contract: the on-chain build produces
 `blueprint/plutus.json`, and every component reads chain settings from `.env`.
 
-##Team
+#Team
+
 Solo
 
 ## Run it
